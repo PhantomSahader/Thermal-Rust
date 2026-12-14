@@ -1,5 +1,8 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -10,6 +13,13 @@ public class ExtractionTerminal2D : MonoBehaviour
     [SerializeField] private bool requireAllEnemiesDefeated = false;
     [SerializeField] private string levelTitle = "SECTOR 02: LAS CALDERAS — DESPEJADO";
     [SerializeField] private string subtitleText = "THERMAL RUST: VIRTROPOLIS PROTOCOL // FIN DE LA DEMO";
+
+    [Header("Outro Cinematográfico Opcional (CutsceneDirector2D)")]
+    [Tooltip("Si está activo y existe CutsceneDirector2D en la escena, dispara barras negras, sobrecarga de luz y fundido a negro suave antes del panel final.")]
+    [SerializeField] private bool playCinematicOutro = true;
+    [SerializeField] private CutsceneDirector2D cutsceneDirector;
+    [SerializeField] private Light2D[] outroOverloadLights;
+    [SerializeField] private Transform customOutroCameraFocus;
 
     private SpriteRenderer spriteRenderer;
     private bool isActivated;
@@ -39,7 +49,9 @@ public class ExtractionTerminal2D : MonoBehaviour
         if (isActivated) return;
         if (!other.CompareTag("Player") && other.GetComponent<PlayerCombat2D>() == null) return;
 
-        if (requireAllEnemiesDefeated && FindObjectsByType<EnemyPatrol2D>(FindObjectsSortMode.None).Length > 0)
+        if (requireAllEnemiesDefeated &&
+            (FindObjectsByType<EnemyPatrol2D>(FindObjectsSortMode.None).Length > 0 ||
+             FindObjectsByType<ThermalEnemyUnit2D>(FindObjectsSortMode.None).Length > 0))
         {
             StartCoroutine(LockedFlashRoutine());
             return;
@@ -59,6 +71,12 @@ public class ExtractionTerminal2D : MonoBehaviour
     {
         spriteRenderer.color = Color.white;
 
+        PlayerStats2D stats = player.GetComponent<PlayerStats2D>();
+        if (stats != null)
+        {
+            stats.CompleteMission();
+        }
+
         Rigidbody2D playerRb = player.GetComponent<Rigidbody2D>();
         if (playerRb != null)
         {
@@ -66,16 +84,47 @@ public class ExtractionTerminal2D : MonoBehaviour
             playerRb.simulated = false;
         }
 
-        yield return new WaitForSeconds(0.35f);
+        CutsceneDirector2D director = cutsceneDirector != null
+            ? cutsceneDirector
+            : (CutsceneDirector2D.Instance ?? FindFirstObjectByType<CutsceneDirector2D>());
+
+        if (playCinematicOutro && director != null)
+        {
+            if (ThermalAudioSFX2D.Instance != null)
+            {
+                ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.CoreOverload, 0.95f, 0.01f);
+            }
+
+            Transform focus = customOutroCameraFocus != null ? customOutroCameraFocus : transform;
+            bool outroFinished = false;
+            director.PlayOutro(() => outroFinished = true, outroOverloadLights, focus);
+
+            while (!outroFinished)
+            {
+                yield return null;
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(0.35f);
+        }
+
         BuildEndDemoOverlay();
     }
 
     private void BuildEndDemoOverlay()
     {
+        if (FindFirstObjectByType<EventSystem>() == null)
+        {
+            GameObject esObj = new GameObject("EventSystem");
+            esObj.AddComponent<EventSystem>();
+            esObj.AddComponent<InputSystemUIInputModule>();
+        }
+
         GameObject canvasObj = new GameObject("DemoCompleteCanvas");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;
+        canvas.sortingOrder = 130;
 
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

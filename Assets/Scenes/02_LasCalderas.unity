@@ -753,6 +753,10 @@ GameObject:
   - component: {fileID: 493774563}
   - component: {fileID: 493774568}
   - component: {fileID: 493774569}
+  - component: {fileID: 493774573}
+  - component: {fileID: 493774572}
+  - component: {fileID: 493774571}
+  - component: {fileID: 493774570}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -986,6 +990,82 @@ MonoBehaviour:
   maxHealth: 100
   invulnerabilityDuration: 0.65
   dashDodgeSpeedThreshold: 13.5
+--- !u!114 &493774570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493774562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 396cc398c66a57b4aba7d9b68250ca42, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThermalCombatEnhancer2D
+  parryArcOffset: 3.2
+  parryArcRadius: 3.8
+  deflectedLegacyBoltDamage: 35
+--- !u!114 &493774571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493774562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffe4c5d326436ed4f960b9e2a2b0b1f1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerAcrobatics2D
+  slamFallSpeed: 44
+  slamImpactRadius: 7.8
+  slamDamage: 38
+  slamCooldown: 0.8
+  wallSlideMaxFallSpeed: 5.5
+  wallJumpForceX: 16.5
+  wallJumpForceY: 23.5
+  wallAndGroundMask:
+    serializedVersion: 2
+    m_Bits: 0
+--- !u!114 &493774572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493774562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a13d1f4bb62f5046bd3daaf0cc2431a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThermalIgnitionSkill2D
+  energyCost: 60
+  novaRadius: 12.5
+  novaDamage: 45
+  fusionDuration: 8
+  fusionMeleeDamageMultiplier: 1.3
+--- !u!114 &493774573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493774562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfe22f3cb9f5b3e4194fb56f79b5f4ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStats2D
+  maxHealth: 100
+  invulnerabilityDuration: 0.9
+  damageKnockbackX: 13
+  damageKnockbackY: 11
+  killPlaneY: -22
+  maxThermalEnergy: 100
+  passiveEnergyRegenPerSec: 9
+  energyGainOnMeleeHit: 16
+  energyGainOnThermalDodge: 32
+  comboWindowSeconds: 4.5
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -1307,6 +1387,10 @@ MonoBehaviour:
   requireAllEnemiesDefeated: 1
   levelTitle: "SECTOR 02: LAS CALDERAS \u2014 DESPEJADO"
   subtitleText: 'THERMAL RUST: VIRTROPOLIS PROTOCOL // FIN DE LA DEMO'
+  playCinematicOutro: 1
+  cutsceneDirector: {fileID: 0}
+  outroOverloadLights: []
+  customOutroCameraFocus: {fileID: 0}
 --- !u!61 &567247005
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -2434,6 +2518,55 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7892345745418198407, guid: e0624126e86ca204bb060dad829f05b0, type: 3}
   m_PrefabInstance: {fileID: 1092629720}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1352720842
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1352720843}
+  - component: {fileID: 1352720844}
+  m_Layer: 0
+  m_Name: CompanionDrone_CHISPA02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1352720843
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352720842}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1844985669}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1352720844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352720842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 057054cbb1a41c34b916a986d9f18602, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CompanionDroneChispa2D
+  shoulderOffset: {x: -2.3, y: 3.8}
+  followSmoothSpeed: 8.5
+  supportBoltDamage: 18
+  emergencyHealAmount: 25
+  emergencyHealCooldown: 35
 --- !u!4 &1384346579 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7892345745418198407, guid: e0624126e86ca204bb060dad829f05b0, type: 3}
@@ -2856,6 +2989,274 @@ MonoBehaviour:
   - {x: 0.5, y: -0.5, z: 0}
   - {x: 0.5, y: 0.5, z: 0}
   - {x: -0.5, y: 0.5, z: 0}
+--- !u!1 &1844985659
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1844985669}
+  - component: {fileID: 1844985668}
+  - component: {fileID: 1844985667}
+  - component: {fileID: 1844985666}
+  - component: {fileID: 1844985665}
+  - component: {fileID: 1844985664}
+  - component: {fileID: 1844985663}
+  - component: {fileID: 1844985662}
+  - component: {fileID: 1844985661}
+  - component: {fileID: 1844985660}
+  m_Layer: 0
+  m_Name: ThermalRust_SceneSystems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1844985660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd62083a93118c7468a7525fc03ce8f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TacticalPhotoMode2D
+  panSpeed: 24
+  zoomSpeed: 14
+  minOrthoZoom: 5.5
+  maxOrthoZoom: 26
+--- !u!114 &1844985661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecfe3ccd96ef5cf4791bdbadd48e4732, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TacticalToastManager2D
+--- !u!114 &1844985662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87bf1944da01c644bac8481a73031b17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TacticalPauseMenu2D
+  pauseSortingOrder: 140
+--- !u!114 &1844985663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cbc008ec8bdef74a9bd6920f56f5ef2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThermalHUD2D
+  hudSortingOrder: 55
+  showControlsHintOnStart: 1
+  sectorStartX: 0
+  sectorEndX: 291.5
+--- !u!114 &1844985664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5316daf04da37b842af54ec2f6d19e37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ScreenFeedback2D
+  maxShakeAmplitude: 1.1
+  shakeDecaySpeed: 5.5
+--- !u!114 &1844985665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e4160b93b2ab742a241536d5b29b66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThermalAudioSFX2D
+  masterSfxVolume: 0.72
+  musicDuckMultiplier: 0.55
+  customSlashClip: {fileID: 0}
+  customShotClip: {fileID: 0}
+  customHitClip: {fileID: 0}
+  customAlertClip: {fileID: 0}
+  customPickupClip: {fileID: 0}
+--- !u!114 &1844985666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696cbcf827a3ff4bab92059b3fdc3c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThermalPostProcess2D
+  baseBloomIntensity: 1.15
+  fusionBloomIntensity: 2.05
+  baseChromaticAberration: 0.04
+--- !u!114 &1844985667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fe96563a9b3d5d40a251825baa9826c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelRetroCamera2D
+  currentMode: 0
+  crtScanlineOpacity: 0.14
+--- !u!114 &1844985668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 072bb22bd3fa25342979bdf5352cdc8b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDirector2D
+  playerMovement: {fileID: 0}
+  playerCombat: {fileID: 0}
+  cameraFollow: {fileID: 0}
+  targetCamera: {fileID: 0}
+  dialogueManager: {fileID: 0}
+  buildProceduralUI: 1
+  letterboxBarHeightRatio: 0.115
+  letterboxTransitionDuration: 0.45
+  letterboxColor: {r: 0, g: 0, b: 0, a: 1}
+  showLetterboxAccentLine: 1
+  accentLineColor: {r: 1, g: 0.44, b: 0.08, a: 0.6}
+  cutsceneCanvasSortingOrder: 90
+  overlayCanvasSortingOrder: 110
+  customTopLetterboxBar: {fileID: 0}
+  customBottomLetterboxBar: {fileID: 0}
+  customBannerCanvasGroup: {fileID: 0}
+  customBannerCodeText: {fileID: 0}
+  customBannerTitleText: {fileID: 0}
+  customBannerSubtitleText: {fileID: 0}
+  customFadeOverlay: {fileID: 0}
+  playIntroOnStart: 1
+  introStartDelay: 0.15
+  fadeInOnIntroStart: 1
+  introFadeInDuration: 0.7
+  showIntroBanner: 1
+  introSectorCode: SECTOR 02 // LAS CALDERAS
+  introSectorTitle: "LAS CALDERAS T\xC9RMICAS"
+  introSectorSubtitle: "PRESI\xD3N INESTABLE \u2014 PRESENCIA DE CIBER-SEC DETECTADA"
+  bannerFadeInDuration: 0.45
+  bannerHoldDuration: 2.4
+  bannerFadeOutDuration: 0.45
+  initializeIntroLightsOff: 1
+  autoFindSceneSpotLightsIfEmpty: 1
+  introSpotLights: []
+  detailedIntroLights: []
+  delayBeforeFirstLight: 0.2
+  delayBetweenIntroLights: 0.35
+  introLightFadeDuration: 0.45
+  fallbackLightIntensity: 1.5
+  enableLightIgnitionFlicker: 1
+  playIntroCameraAndDialogue: 0
+  introFollowUpSequence:
+    useLetterbox: 1
+    lockPlayerControl: 1
+    cameraTarget: {fileID: 0}
+    cameraOffset: {x: 0, y: 0, z: 0}
+    cameraMoveDuration: 0.8
+    holdOnTargetDuration: 0.5
+    targetOrthoSize: -1
+    returnCameraToPlayer: 1
+    cameraReturnDuration: 0.7
+    showBanner: 0
+    sectorCode: TR-NAV // ALERTA DE SECTOR
+    sectorTitle: "ANOMAL\xCDA DETECTADA"
+    sectorSubtitle: 
+    bannerHoldDuration: 2
+    playDialogue: 0
+    speakerName: VESPER
+    speakerPortrait: {fileID: 0}
+    dialogueLines: []
+    waitForDialogueToClose: 1
+  defaultPlayerCameraOffset: {x: 0, y: 2.2, z: 0}
+  defaultCameraMoveDuration: 0.8
+  defaultCameraReturnDuration: 0.7
+  clampCameraY: 0
+  cameraMinY: 1.5
+  cameraMaxY: 25
+  outroCameraTarget: {fileID: 0}
+  outroCameraOffset: {x: 0, y: 0, z: 0}
+  outroCameraMoveDuration: 0.8
+  outroTargetOrthoSize: -1
+  outroOverloadLights: []
+  autoIncludeGlobalLightInOverload: 1
+  overloadDuration: 1.35
+  overloadIntensityMultiplier: 3.5
+  overloadMinPeakIntensity: 3
+  overloadTargetColor: {r: 1, g: 0.74, b: 0.36, a: 1}
+  overloadFlickerAmount: 0.25
+  overloadFlickerSpeed: 28
+  overloadScreenFlashColor: {r: 1, g: 0.82, b: 0.52, a: 1}
+  overloadScreenFlashMaxAlpha: 0.35
+  outroFadeToBlackDuration: 1.15
+  outroPostFadeDelay: 0.25
+  keepLetterboxAfterOutro: 1
+  onIntroStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onIntroCompleted:
+    m_PersistentCalls:
+      m_Calls: []
+  onOutroStarted:
+    m_PersistentCalls:
+      m_Calls: []
+  onOutroCompleted:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!4 &1844985669
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844985659}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1352720843}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1899859002
 GameObject:
   m_ObjectHideFlags: 0
@@ -3166,3 +3567,4 @@ SceneRoots:
   - {fileID: 1811493486}
   - {fileID: 542559943}
   - {fileID: 567247007}
+  - {fileID: 1844985669}
