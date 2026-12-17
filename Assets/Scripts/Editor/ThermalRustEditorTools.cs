@@ -30,7 +30,7 @@ public static class ThermalRustEditorTools
 
         EnsureComponent<CutsceneDirector2D>(systemsRoot);
         EnsureComponent<PixelRetroCamera2D>(systemsRoot);
-        EnsureComponent<ThermalPostProcess2D>(systemsRoot);
+        EnsureSinglePostProcessInScene(systemsRoot);
         EnsureComponent<ThermalAudioSFX2D>(systemsRoot);
         EnsureComponent<CharacterVoiceSystem2D>(systemsRoot);
         EnsureComponent<ScreenFeedback2D>(systemsRoot);
@@ -376,7 +376,7 @@ public static class ThermalRustEditorTools
         EnsureSceneInBuildSettings(Sector03ScenePath);
         AssetDatabase.SaveAssets();
 
-        Selection.activeGameObject = systemsRoot;
+        Selection.activeGameObject = playerObj;
         Debug.Log(saved
             ? $"[ThermalRust] Escena '{Sector03ScenePath}' rediseñada con cielo abierto, 3 zonas escalonadas sin colisionadores superpuestos, trigger invisible y compuerta energética compacta."
             : $"[ThermalRust] Advertencia: no se pudo guardar la escena en '{Sector03ScenePath}'.");
@@ -557,6 +557,24 @@ public static class ThermalRustEditorTools
             Undo.DestroyObjectImmediate(director.gameObject);
         }
         Debug.Log("[ThermalRust] Mega-Nivel manual eliminado limpiamente.");
+    }
+
+    private static void EnsureSinglePostProcessInScene(GameObject systemsRoot)
+    {
+        ThermalPostProcess2D[] existing = Object.FindObjectsByType<ThermalPostProcess2D>(FindObjectsSortMode.None);
+        if (existing == null || existing.Length == 0)
+        {
+            Undo.AddComponent<ThermalPostProcess2D>(systemsRoot);
+            return;
+        }
+
+        for (int i = 1; i < existing.Length; i++)
+        {
+            if (existing[i] != null)
+            {
+                Undo.DestroyObjectImmediate(existing[i]);
+            }
+        }
     }
 
     private static T EnsureComponent<T>(GameObject target) where T : Component
