@@ -91,8 +91,9 @@ public class ThermalIgnitionSkill2D : MonoBehaviour
 
         ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.HeavyFinisher, 1f, 0.02f);
         ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.ThermalDodge, 0.95f, 0.02f);
+        CharacterVoiceSystem2D.PlayVesperFusion();
         ScreenFeedback2D.Shake(0.58f);
-        ScreenFeedback2D.Hitstop(0.06f, 0.08f);
+        ScreenFeedback2D.Hitstop(0.04f, 0.08f);
         ScreenFeedback2D.SpawnFloatingText(transform.position + Vector3.up * 5.6f, "🔥 ¡SOBRECARGA DE FUSIÓN!", fusionCyan, 1.3f);
         ScreenFeedback2D.SpawnSparkBurst(transform.position, fusionCyan, 24, 22f);
 

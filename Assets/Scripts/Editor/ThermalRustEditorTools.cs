@@ -5,7 +5,6 @@ using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
@@ -33,6 +32,7 @@ public static class ThermalRustEditorTools
         EnsureComponent<PixelRetroCamera2D>(systemsRoot);
         EnsureComponent<ThermalPostProcess2D>(systemsRoot);
         EnsureComponent<ThermalAudioSFX2D>(systemsRoot);
+        EnsureComponent<CharacterVoiceSystem2D>(systemsRoot);
         EnsureComponent<ScreenFeedback2D>(systemsRoot);
         EnsureComponent<ThermalHUD2D>(systemsRoot);
         EnsureComponent<TacticalPauseMenu2D>(systemsRoot);
@@ -57,7 +57,7 @@ public static class ThermalRustEditorTools
         }
 
         Selection.activeGameObject = systemsRoot;
-        Debug.Log("[ThermalRust] Sistemas de cinemáticas, filtro Pixel-Art [F2], audio, HUD, dron CHISPA-02 y mejoras de Vesper listos en tu escena sin alterar tus plataformas ni enemigos.");
+        Debug.Log("[ThermalRust] Sistemas de cinemáticas, filtro Pixel-Art [F2], audio, voces, HUD, dron CHISPA-02 y mejoras de Vesper listos en tu escena sin alterar tus plataformas ni enemigos.");
     }
 
     // =========================================================================
@@ -82,7 +82,8 @@ public static class ThermalRustEditorTools
         Material litSpriteMat = LoadLitSpriteMaterial();
         Sprite steelDeckSprite = EnsurePixelTileAsset(Sector03TileFolder + "/Sector03_SteelDeck.png", TileVisualKind.SteelDeck);
         Sprite hazardStripeSprite = EnsurePixelTileAsset(Sector03TileFolder + "/Sector03_HazardStripe.png", TileVisualKind.HazardStripe);
-        Sprite backdropPanelSprite = EnsurePixelTileAsset(Sector03TileFolder + "/Sector03_BackdropPanel.png", TileVisualKind.BackdropPanel);
+        Sprite skylineSilhouetteSprite = EnsurePixelTileAsset(Sector03TileFolder + "/Sector03_SkylineSilhouette.png", TileVisualKind.SkylineSilhouette);
+        Sprite energyFieldSprite = EnsurePixelTileAsset(Sector03TileFolder + "/Sector03_EnergyGateField.png", TileVisualKind.EnergyField);
 
         Sprite vesperIdleSprite = LoadSpriteByGuidOrPath("f543166f2d1b88147b4a9f71164190dc", "Assets/Sprites/Characters/Sprite_Vesper_Idle.png");
         Sprite vesperWalkSprite = LoadSpriteByGuidOrPath("77837488fde3cb34eb366c45c1ad2e9d", "Assets/Sprites/Characters/Sprite_Vesper_Walk.png.png");
@@ -91,70 +92,98 @@ public static class ThermalRustEditorTools
         Sprite vesperMeleeSprite = LoadSpriteByGuidOrPath("783599efe8a745243a497e388d8a0033", "Assets/Sprites/Characters/Sprite_Vesper_Melee.png.png");
         Sprite kaelPortraitSprite = LoadSpriteByGuidOrPath("03c3a2fbdf0145f4084646e1edba4587", "Assets/Sprites/Characters/Sprite_kael_idle.png");
 
-        // 1. Iluminación Global 2D
+        // 1. Iluminación Global 2D de cielo nocturno abierto
         GameObject globalLightObj = new GameObject("Global Light 2D");
         Light2D globalLight = globalLightObj.AddComponent<Light2D>();
         globalLight.lightType = Light2D.LightType.Global;
-        globalLight.color = new Color(0.58f, 0.70f, 0.88f, 1f);
-        globalLight.intensity = 0.38f;
+        globalLight.color = new Color(0.62f, 0.74f, 0.92f, 1f);
+        globalLight.intensity = 0.44f;
 
         // 2. Contenedores Principales
         GameObject levelRoot = new GameObject("Level_Geometry");
+        GameObject backdropRoot = new GameObject("OpenSky_DistantBackdrop");
+        backdropRoot.transform.SetParent(levelRoot.transform, false);
         GameObject lightsRoot = new GameObject("Environment_Lights");
         GameObject worldPropsRoot = new GameObject("Sector03_Interactables");
         GameObject enemiesRoot = new GameObject("Optional_Enemies");
         GameObject landmarksRoot = new GameObject("Cortometraje_PuntosClave");
 
-        // 3. Geometría Amplia de Mundo Abierto (Sin muros en el spawn inicial x = 0)
-        // Ala Oeste: Subestación y Antenas (-76 a -16)
-        CreateSectorDeck(levelRoot.transform, "WestSubstation_MainFloor", -76f, -15f, 0f, 3.0f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "WestSubstation_MidTerrace", -62f, -34f, 8.2f, 1.5f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "WestAntenna_HighDeck", -72f, -46f, 16.5f, 1.4f, groundLayer, hazardStripeSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "WestBridge_UpperConnector", -30f, -8f, 8.5f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorWall(levelRoot.transform, "WorldBoundary_WestEdge", -80f, -76f, -10f, 28f, groundLayer, steelDeckSprite, litSpriteMat);
+        // =====================================================================
+        // 3. FLUJO ABIERTO DE 3 ZONAS ESCALONADAS (Cielo libre, 0 BoxCollider2D superpuestos)
+        // Nota física: Vesper mide 10.24u de alto. Todas las pasarelas elevadas son one-way
+        // (PlatformEffector2D) o dejan >13.5u libres para jamás golpear ni trabar a Vesper.
+        // =====================================================================
 
-        // Centro de Llegada Abierto (-16 a 56, totalmente conectado hacia Oeste, Este y Arriba)
-        CreateSectorDeck(levelRoot.transform, "SpawnHub_MainWalkway", -16f, 56f, 0f, 3.0f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "HubOverpass_SkywayWest", 4f, 30f, 8.6f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "HubOverpass_HighCatwalk", 16f, 46f, 16.8f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "ForgeAlcove_Step", 34f, 54f, 8.2f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
+        // Límites exteriores discretos en los extremos del mundo (separación 0.05u sin solape)
+        CreateSectorWall(levelRoot.transform, "WorldBoundary_WestEdge", -86.0f, -82.05f, -6.0f, 24.0f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateSectorWall(levelRoot.transform, "WorldBoundary_EastEdge", 234.05f, 238.0f, -6.0f, 24.0f, groundLayer, steelDeckSprite, litSpriteMat);
 
-        // Plaza Central del Cortometraje (54 a 132)
-        CreateSectorDeck(levelRoot.transform, "PlazaCentral_Floor", 54f, 134f, 0f, 3.2f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "PlazaBalcony_West", 58f, 76f, 8.4f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "PlazaBalcony_East", 98f, 118f, 8.4f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "PlazaObservation_ArchDeck", 74f, 102f, 16.6f, 1.4f, groundLayer, hazardStripeSprite, litSpriteMat);
+        // --- ZONA 1: OESTE (Inicio abierto, Kael, Forja y primer acceso elevado) [-82.0 .. +58.0] ---
+        CreateSolidGroundDeck(levelRoot.transform, "ZonaOeste_SueloPrincipal", -82.0f, 58.0f, 0.0f, 4.0f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateVisualDeckTrim(levelRoot.transform, "ZonaOeste_TrimForja", 30.0f, 44.0f, 0.0f, 0.36f, hazardStripeSprite, litSpriteMat);
 
-        // Muro superior sobre la compuerta de extracción (desbloqueable al terminar el cortometraje)
-        CreateSectorWall(levelRoot.transform, "ExtractionCorridor_UpperSeal", 125f, 132f, 13.5f, 38f, groundLayer, steelDeckSprite, litSpriteMat);
-        GameObject extractionGate = CreateSectorBlastGate(levelRoot.transform, "Compuerta_RutaExtraccion", new Vector3(128.5f, 6.8f, 0f), new Vector2(3.6f, 13.6f), groundLayer, hazardStripeSprite, litSpriteMat, out Light2D gateIndicatorLight);
+        // Escalera lateral suave (one-way) hacia la subestación elevada oeste y antena
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Oeste_AccesoElevado_Paso1", -36.0f, -22.0f, 6.8f, 1.2f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Oeste_Subestacion_TerrazaMedia", -56.0f, -38.0f, 13.6f, 1.3f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Oeste_Antena_MiradorAlto", -78.0f, -58.0f, 20.5f, 1.3f, groundLayer, hazardStripeSprite, litSpriteMat);
 
-        // Corredor y Ala Este hacia Terminal de Extracción (132 a 214)
-        CreateSectorDeck(levelRoot.transform, "EastBoulevard_Floor", 132f, 214f, 0f, 3.2f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "EastSecurity_MidGantry", 140f, 166f, 8.5f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "EastRooftop_Overlook", 156f, 184f, 16.2f, 1.4f, groundLayer, steelDeckSprite, litSpriteMat);
-        CreateSectorDeck(levelRoot.transform, "ExtractionPad_Deck", 184f, 214f, 0f, 3.2f, groundLayer, hazardStripeSprite, litSpriteMat);
-        CreateSectorWall(levelRoot.transform, "WorldBoundary_EastEdge", 214f, 218f, -10f, 28f, groundLayer, steelDeckSprite, litSpriteMat);
+        // Mirador alto sobre el sector de la Forja (14.2u de aire libre debajo, acceso por gancho tras Kael)
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Oeste_MiradorForja_Alto", 26.0f, 50.0f, 15.5f, 1.3f, groundLayer, steelDeckSprite, litSpriteMat);
 
-        // Decoración industrial de fondo en todo el distrito
-        BuildSectorBackdrop(levelRoot.transform, backdropPanelSprite, steelDeckSprite, litSpriteMat, -72f, 210f);
+        // --- ZONA 2: CENTRAL (Plaza del Cortometraje en dos alturas despejadas) [+58.05 .. +142.0] ---
+        CreateSolidGroundDeck(levelRoot.transform, "PlazaCentral_SueloPrincipal", 58.05f, 142.0f, 2.2f, 6.2f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateVisualDeckTrim(levelRoot.transform, "PlazaCentral_EscalonEntradaTrim", 58.0f, 62.5f, 2.2f, 0.40f, hazardStripeSprite, litSpriteMat);
+        CreateVisualDeckTrim(levelRoot.transform, "PlazaCentral_CentroTrim", 84.0f, 104.0f, 2.2f, 0.36f, hazardStripeSprite, litSpriteMat);
 
-        // 4. Luces Spot Light 2D ambientales y dramáticas
-        CreateSectorSpotLight(lightsRoot.transform, "SpotLight_WestSubstation", new Vector3(-50f, 19f, 0f), new Color(0.28f, 0.88f, 1f, 1f), 1.8f, 25f, 80f);
-        CreateSectorSpotLight(lightsRoot.transform, "SpotLight_SpawnHub", new Vector3(-2f, 18f, 0f), new Color(1f, 0.68f, 0.36f, 1f), 2.1f, 24f, 78f);
-        CreateSectorSpotLight(lightsRoot.transform, "SpotLight_ForgeZone", new Vector3(38f, 18f, 0f), new Color(1f, 0.52f, 0.16f, 1f), 2.0f, 24f, 76f);
+        // Segunda altura de la Plaza: dos balcones amplios bien espaciados con el centro abierto al cielo
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Plaza_BalconOeste", 62.0f, 80.0f, 16.8f, 1.3f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateOneWayElevatedPlatform(levelRoot.transform, "Plaza_BalconEste", 108.0f, 126.0f, 16.8f, 1.3f, groundLayer, steelDeckSprite, litSpriteMat);
 
-        Light2D plazaSpotWest = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave1_Torre", new Vector3(40f, 20f, 0f), new Color(0.45f, 0.72f, 0.95f, 1f), 1.35f, 26f, 82f);
-        Light2D plazaSpotCenterA = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave2_NucleoA", new Vector3(76f, 21f, 0f), new Color(0.55f, 0.75f, 1f, 1f), 1.45f, 26f, 84f);
-        Light2D plazaSpotCenterB = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave2_NucleoB", new Vector3(96f, 21f, 0f), new Color(0.55f, 0.75f, 1f, 1f), 1.45f, 26f, 84f);
-        Light2D plazaSpotEastGate = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave3_RutaExtraccion", new Vector3(138f, 20f, 0f), new Color(1f, 0.25f, 0.20f, 1f), 1.4f, 25f, 80f);
+        // Compuerta energética compacta al final de la Plaza (sin muro gigante arriba; cielo libre)
+        GameObject extractionGate = CreateCompactEnergyExtractionGate(
+            levelRoot.transform,
+            backdropRoot.transform,
+            "Compuerta_RutaExtraccion",
+            gateX: 135.0f,
+            walkwayTopY: 2.2f,
+            gateClearHeight: 11.4f,
+            groundLayer,
+            steelDeckSprite,
+            hazardStripeSprite,
+            energyFieldSprite,
+            litSpriteMat,
+            out Light2D gateIndicatorLight);
 
-        Light2D extractionSpotA = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_ExtractionA", new Vector3(172f, 20f, 0f), new Color(0.26f, 0.92f, 1f, 1f), 1.9f, 26f, 82f);
-        Light2D extractionSpotB = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_ExtractionB", new Vector3(195f, 19f, 0f), new Color(0.24f, 1f, 0.78f, 1f), 2.2f, 26f, 84f);
+        // --- ZONA 3: ESTE (Asalto con ruta alta por gancho + ruta baja directa -> Extracción) [+142.05 .. +234.0] ---
+        // Ruta baja de combate directo (1 solo colisionador continuo de 62u)
+        CreateSolidGroundDeck(levelRoot.transform, "ZonaEste_RutaBaja_Combate", 142.05f, 204.0f, 0.0f, 4.0f, groundLayer, steelDeckSprite, litSpriteMat);
 
-        // 5. Jugador (Vesper) completo en spawn abierto
+        // Ruta alta por gancho magnético (pasarelas abiertas a >14.5u sobre la ruta baja)
+        CreateOneWayElevatedPlatform(levelRoot.transform, "ZonaEste_RutaAlta_PasarelaA", 154.0f, 174.0f, 15.8f, 1.3f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateOneWayElevatedPlatform(levelRoot.transform, "ZonaEste_RutaAlta_PasarelaB", 184.0f, 204.0f, 17.5f, 1.3f, groundLayer, hazardStripeSprite, litSpriteMat);
+
+        // Explanada final donde confluyen limpiamente la ruta alta y la ruta baja
+        CreateSolidGroundDeck(levelRoot.transform, "ZonaEste_ExplanadaExtraccion", 204.05f, 234.0f, 2.2f, 6.2f, groundLayer, steelDeckSprite, litSpriteMat);
+        CreateVisualDeckTrim(levelRoot.transform, "ZonaEste_PadExtraccionTrim", 204.0f, 234.0f, 2.2f, 0.42f, hazardStripeSprite, litSpriteMat);
+
+        // Horizonte urbano lejano y soportes suaves de fondo (sin BoxCollider2D, sin columnas negras ni techo)
+        BuildOpenSkyHorizonBackdrop(backdropRoot.transform, skylineSilhouetteSprite, litSpriteMat);
+
+        // 4. Luces Spot Light 2D ambientales y dramáticas (colocadas altas sin techo físico)
+        CreateSectorSpotLight(lightsRoot.transform, "SpotLight_WestSubstation", new Vector3(-48f, 24f, 0f), new Color(0.28f, 0.88f, 1f, 1f), 1.75f, 28f, 84f);
+        CreateSectorSpotLight(lightsRoot.transform, "SpotLight_SpawnAndKael", new Vector3(5f, 21f, 0f), new Color(1f, 0.70f, 0.38f, 1f), 2.15f, 27f, 82f);
+        Light2D plazaSpotWest = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave1_TorreForja", new Vector3(38f, 22f, 0f), new Color(1f, 0.56f, 0.20f, 1f), 1.85f, 27f, 80f);
+
+        Light2D plazaSpotCenterA = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave2_NucleoA", new Vector3(84f, 24f, 0f), new Color(0.52f, 0.78f, 1f, 1f), 1.55f, 28f, 86f);
+        Light2D plazaSpotCenterB = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave2_NucleoB", new Vector3(104f, 24f, 0f), new Color(0.52f, 0.78f, 1f, 1f), 1.55f, 28f, 86f);
+        Light2D plazaSpotEastGate = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_PlazaClave3_CompuertaEste", new Vector3(135f, 22f, 0f), new Color(1f, 0.28f, 0.22f, 1f), 1.55f, 26f, 82f);
+
+        Light2D extractionSpotA = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_EastAssaultRoute", new Vector3(174f, 24f, 0f), new Color(0.28f, 0.92f, 1f, 1f), 1.85f, 28f, 84f);
+        Light2D extractionSpotB = CreateSectorSpotLight(lightsRoot.transform, "SpotLight_ExtractionPad", new Vector3(220f, 22f, 0f), new Color(0.24f, 1f, 0.78f, 1f), 2.35f, 28f, 86f);
+
+        // 5. Jugador (Vesper) en terreno inicial amplio y despejado
         GameObject playerObj = CreateOpenWorldPlayer(
-            new Vector3(-2f, 5.2f, 0f),
+            new Vector3(-4.0f, 5.20f, 0f),
             groundLayer,
             enemyLayer,
             litSpriteMat,
@@ -169,7 +198,7 @@ public static class ThermalRustEditorTools
         PlayerStats2D playerStats = playerObj.GetComponent<PlayerStats2D>();
         SpriteRenderer playerSr = playerObj.GetComponent<SpriteRenderer>();
 
-        // 6. Main Camera con CameraFollow2D, AudioSource (OST) y URP PostProcessing
+        // 6. Main Camera con vista respirable de cielo abierto, CameraFollow2D, OST y URP PostProcessing
         Camera mainCam = ConfigureMainCameraForSector03(playerObj.transform, playerSr);
         CameraFollow2D camFollow = mainCam.GetComponent<CameraFollow2D>();
 
@@ -177,12 +206,13 @@ public static class ThermalRustEditorTools
         GameObject uiManagerObj = new GameObject("UI_Manager");
         DialogueManagerZZZ dialogueManager = uiManagerObj.AddComponent<DialogueManagerZZZ>();
 
-        // 8. Sistemas completos de ThermalRust + CHISPA-02 + VirtropolisLivingWorld2D
+        // 8. Sistemas completos de ThermalRust + Voces + CHISPA-02 + VirtropolisLivingWorld2D
         GameObject systemsRoot = new GameObject(SceneSystemsObjectName);
         CutsceneDirector2D director = systemsRoot.AddComponent<CutsceneDirector2D>();
         systemsRoot.AddComponent<PixelRetroCamera2D>();
         systemsRoot.AddComponent<ThermalPostProcess2D>();
         systemsRoot.AddComponent<ThermalAudioSFX2D>();
+        systemsRoot.AddComponent<CharacterVoiceSystem2D>();
         systemsRoot.AddComponent<ScreenFeedback2D>();
         ThermalHUD2D hud = systemsRoot.AddComponent<ThermalHUD2D>();
         TacticalPauseMenu2D pauseMenu = systemsRoot.AddComponent<TacticalPauseMenu2D>();
@@ -197,121 +227,119 @@ public static class ThermalRustEditorTools
         livingWorldObj.transform.SetParent(systemsRoot.transform, false);
         livingWorldObj.AddComponent<VirtropolisLivingWorld2D>();
 
-        ConfigureHudForSector03(hud, -76f, 200f);
+        ConfigureHudForSector03(hud, -82f, 222f);
         ConfigurePauseMenuForSector03(pauseMenu);
 
-        // 9. Puntos de Gancho Magnético (ThermalGrapplePoint2D)
-        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_WestAntenna", new Vector3(-58f, 13.5f, 0f));
-        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_HubHighCatwalk", new Vector3(12f, 14.0f, 0f));
-        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_PlazaArch", new Vector3(88f, 13.8f, 0f));
-        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_EastOverlook", new Vector3(168f, 14.2f, 0f));
-        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_WestSkywayLink", new Vector3(-18f, 14.5f, 0f));
+        // 9. Puntos de Gancho Magnético [F] (ThermalGrapplePoint2D) en las 3 zonas
+        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_Oeste_AntenaAlta", new Vector3(-60.0f, 19.2f, 0f));
+        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_Oeste_PrimerAccesoMirador", new Vector3(22.0f, 13.8f, 0f));
+        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_Plaza_ArcoAbierto", new Vector3(94.0f, 19.2f, 0f));
+        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_Este_RutaAltaInicio", new Vector3(150.0f, 15.2f, 0f));
+        CreateSectorGrapplePoint(worldPropsRoot.transform, "Grapple_Este_RutaAltaPuente", new Vector3(180.0f, 18.8f, 0f));
 
-        // 10. Plataformas Móviles (MovingPlatform2D)
-        CreateSectorMovingPlatform(worldPropsRoot.transform, "MovingPlatform_WestLift", new Vector3(-39f, 2.2f, 0f), new Vector2(8.5f, 1.4f), new Vector3(0f, 10.2f, 0f), 5.0f, groundLayer, hazardStripeSprite, litSpriteMat);
-        CreateSectorMovingPlatform(worldPropsRoot.transform, "MovingPlatform_SkywayShuttle", new Vector3(48f, 16.5f, 0f), new Vector2(9.0f, 1.4f), new Vector3(22f, 0f, 0f), 6.2f, groundLayer, hazardStripeSprite, litSpriteMat);
-        CreateSectorMovingPlatform(worldPropsRoot.transform, "MovingPlatform_EastCargoLift", new Vector3(135f, 2.5f, 0f), new Vector2(8.0f, 1.4f), new Vector3(0f, 9.8f, 0f), 5.2f, groundLayer, hazardStripeSprite, litSpriteMat);
+        // 10. Terminales de Contrato Opcionales [E] (ThermalContractTerminal2D)
+        CreateSectorInteractable<ThermalContractTerminal2D>(worldPropsRoot.transform, "ContractTerminal_WestSubstation", new Vector3(-47.0f, 13.6f, 0f));
+        CreateSectorInteractable<ThermalContractTerminal2D>(worldPropsRoot.transform, "ContractTerminal_PlazaEast", new Vector3(117.0f, 16.8f, 0f));
 
-        // 11. Terminales de Contrato Opcionales (ThermalContractTerminal2D)
-        CreateSectorInteractable<ThermalContractTerminal2D>(worldPropsRoot.transform, "ContractTerminal_WestSubstation", new Vector3(-42f, 8.2f, 0f));
-        CreateSectorInteractable<ThermalContractTerminal2D>(worldPropsRoot.transform, "ContractTerminal_PlazaEast", new Vector3(111f, 8.4f, 0f));
-
-        // 12. Datapads de Historia (LoreDatapad2D)
+        // 11. Datapads de Historia [E] (LoreDatapad2D)
         CreateSectorDatapad(
             worldPropsRoot.transform,
             "Datapad_LlegadaSector03",
-            new Vector3(-11f, 0f, 0f),
-            "ARCHIVO TR-03 // ACCESO ABIERTO",
+            new Vector3(-14.0f, 0.0f, 0f),
+            "ARCHIVO TR-03 // DISTRITO ABIERTO",
             new[]
             {
-                "BITÁCORA DE VIRTROPOLIS: Este distrito conecta las subestaciones periféricas con la Plaza del Núcleo Central.",
-                "Controles tácticos: [F] Gancho magnético, [F2] Filtro Pixel/CRT, [F3] Modo Foto, [Q] Onda de Fusión."
+                "BITÁCORA DE VIRTROPOLIS: El corredor exterior conecta la Subestación Oeste con la Plaza del Núcleo Central.",
+                "Controles tácticos: [F] Gancho magnético, [F2] Filtro Pixel/CRT, [F3] Modo Foto y [Q] Onda de Fusión."
             },
             kaelPortraitSprite);
 
         CreateSectorDatapad(
             worldPropsRoot.transform,
             "Datapad_SubestacionOeste",
-            new Vector3(-66f, 0f, 0f),
+            new Vector3(-74.0f, 0.0f, 0f),
             "INFORME CIBER-SEC // DRENAJE TÉRMICO",
             new[]
             {
-                "REGISTRO DE RED: Todo el vapor excedente fue desviado de los barrios exteriores hacia la Plaza Central.",
-                "Hay núcleos de datos de respaldo repartidos en las pasarelas elevadas de la ciudad."
+                "REGISTRO DE RED: El vapor excedente de los barrios exteriores fue redirigido hacia la Plaza Central.",
+                "Usa las terrazas y el gancho magnético [F] para alcanzar los núcleos de datos en las antenas superiores."
             },
             kaelPortraitSprite);
 
         CreateSectorDatapad(
             worldPropsRoot.transform,
             "Datapad_MiradorAlto",
-            new Vector3(28f, 16.8f, 0f),
-            "NOTA DE KAEL // RUTAS ELEVADAS",
+            new Vector3(32.0f, 15.5f, 0f),
+            "NOTA DE KAEL // VÍA AÉREA DESPEJADA",
             new[]
             {
-                "Las grúas magnéticas siguen operando. Desde estas vigas puedes evitar los grupos de guardia de la avenida inferior.",
-                "Cuando entres en la Plaza Central te enviaré las lecturas en tiempo real."
+                "Desde este mirador puedes saltar directo hacia el balcón oeste de la Plaza Central sin tocar la calle.",
+                "Al cruzar el centro de la plaza sincronizaré tu visor con la compuerta energética del sector este."
             },
             kaelPortraitSprite);
 
         CreateSectorDatapad(
             worldPropsRoot.transform,
             "Datapad_TerminalEste",
-            new Vector3(182f, 0f, 0f),
+            new Vector3(210.0f, 2.2f, 0f),
             "REGISTRO DE EXTRACCIÓN // VIRTROPOLIS",
             new[]
             {
-                "Compuerta de evacuación liberada. La terminal principal está lista para extraer los datos recopilados."
+                "Ambas rutas del corredor este convergen aquí. La terminal principal está lista para extraer la telemetría [E]."
             },
             kaelPortraitSprite);
 
-        // 13. Forja Térmica (ThermalUpgradeForge2D)
-        CreateSectorInteractable<ThermalUpgradeForge2D>(worldPropsRoot.transform, "ThermalUpgradeForge_DistritoCentral", new Vector3(38f, 0f, 0f));
+        // 12. Forja Térmica [E] (ThermalUpgradeForge2D) en espacio abierto antes de la Plaza
+        CreateSectorInteractable<ThermalUpgradeForge2D>(worldPropsRoot.transform, "ThermalUpgradeForge_DistritoOeste", new Vector3(36.0f, 0.0f, 0f));
 
-        // 14. Checkpoints y Núcleos de Datos opcionales
-        CreateSectorCheckpoint(worldPropsRoot.transform, "Checkpoint_WestSubstation", new Vector3(-24f, 0f, 0f), "BALIZA OESTE // SUBESTACIÓN", "EXPLORA EL SECTOR O DIRÍGETE A LA PLAZA CENTRAL");
-        CreateSectorCheckpoint(worldPropsRoot.transform, "Checkpoint_PlazaCentral", new Vector3(120f, 0f, 0f), "BALIZA CENTRAL // PLAZA", "AVANZA POR EL CORREDOR ESTE HACIA EXTRACCIÓN");
-        CreateSectorPickup(worldPropsRoot.transform, "DataCore_WestAntenna", new Vector3(-62f, 18.6f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
-        CreateSectorPickup(worldPropsRoot.transform, "DataCore_HubSkywalk", new Vector3(38f, 18.8f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
-        CreateSectorPickup(worldPropsRoot.transform, "DataCore_EastRooftop", new Vector3(174f, 18.4f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
-        CreateSectorPickup(worldPropsRoot.transform, "Coolant_WestBridge", new Vector3(-20f, 10.6f, 0f), ThermalPickup2D.PickupKind.CoolantHeal, 35f);
-        CreateSectorPickup(worldPropsRoot.transform, "Coolant_EastBoulevard", new Vector3(156f, 2.2f, 0f), ThermalPickup2D.PickupKind.CoolantHeal, 40f);
-        CreateSectorWorldSign(worldPropsRoot.transform, "Sign_PlazaOeste", new Vector3(52f, 6.2f, 0f), "◄ ALA OESTE / FORJA   |   PLAZA CENTRAL ▸");
-        CreateSectorWorldSign(worldPropsRoot.transform, "Sign_ExtraccionEste", new Vector3(186f, 7.8f, 0f), "TERMINAL DE EXTRACCIÓN\nSECTOR 03 [E]");
+        // 13. Checkpoints, Suministros, Barril táctico y Señalética discreta
+        CreateSectorCheckpoint(worldPropsRoot.transform, "Checkpoint_WestSubstation", new Vector3(-26.0f, 0.0f, 0f), "BALIZA OESTE // SUBESTACIÓN", "EXPLORA EL SECTOR O AVANZA A LA PLAZA CENTRAL");
+        CreateSectorCheckpoint(worldPropsRoot.transform, "Checkpoint_PlazaCentral", new Vector3(125.0f, 2.2f, 0f), "BALIZA CENTRAL // PLAZA", "CRUZA LA COMPUERTA HACIA LA RUTA DE EXTRACCIÓN");
 
-        // 15. NPC_Kael.prefab activo e interactuable con [E]
+        CreateSectorPickup(worldPropsRoot.transform, "DataCore_WestAntenna", new Vector3(-70.0f, 22.7f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
+        CreateSectorPickup(worldPropsRoot.transform, "DataCore_HubSkywalk", new Vector3(44.0f, 17.7f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
+        CreateSectorPickup(worldPropsRoot.transform, "DataCore_EastRooftop", new Vector3(199.0f, 19.7f, 0f), ThermalPickup2D.PickupKind.DataCore, 1f);
+        CreateSectorPickup(worldPropsRoot.transform, "Coolant_WestTerrace", new Vector3(-41.0f, 15.7f, 0f), ThermalPickup2D.PickupKind.CoolantHeal, 35f);
+        CreateSectorPickup(worldPropsRoot.transform, "Coolant_EastBoulevard", new Vector3(171.0f, 2.2f, 0f), ThermalPickup2D.PickupKind.CoolantHeal, 40f);
+        CreateSectorBarrel(worldPropsRoot.transform, "ThermalBarrel_EastAssault", new Vector3(165.0f, 0.0f, 0f));
+
+        CreateSectorWorldSign(worldPropsRoot.transform, "Sign_EntradaPlaza", new Vector3(55.5f, 6.2f, 0f), "◄ FORJA / SUBESTACIÓN   |   PLAZA CENTRAL ▸");
+        CreateSectorWorldSign(worldPropsRoot.transform, "Sign_DobleRutaEste", new Vector3(145.5f, 5.8f, 0f), "▲ RUTA ALTA [F] GANCHO\n▸ RUTA BAJA COMBATE DIRECTO");
+        CreateSectorWorldSign(worldPropsRoot.transform, "Sign_ExtraccionEste", new Vector3(222.0f, 10.4f, 0f), "TERMINAL DE EXTRACCIÓN\nSECTOR 03 [E]");
+
+        // 14. NPC_Kael.prefab activo en el inicio abierto con cielo despejado arriba
         InstantiateSectorKael(
             worldPropsRoot.transform,
-            new Vector3(14f, 5.15f, 0f),
+            new Vector3(12.0f, 5.12f, 0f),
             kaelPortraitSprite,
             "Kael - Enlace de Virtropolis",
             new[]
             {
-                "El Sector 03 está completamente interconectado, Vesper. Puedes moverte libremente hacia la subestación oeste o hacia la plaza.",
-                "Si necesitas mejorar tu hoja o energía antes de explorar, usa la Forja Térmica más adelante o revisa los contratos opcionales.",
-                "Cuando llegues a la Plaza Central activaremos el escáner del sector para localizar la ruta de extracción."
+                "Cielo despejado, Vesper. Desde aquí tienes vía libre hacia la subestación oeste o hacia la Plaza Central.",
+                "Justo adelante tienes un anclaje magnético [F] para subir a las pasarelas altas y la Forja Térmica a nivel de calle.",
+                "Cuando entres al centro de la Plaza activaremos el enlace para abrir la compuerta energética del corredor este."
             });
 
-        // 16. Grupos opcionales de guardias (Enemy_Cibersec.prefab)
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupWest_A", new Vector3(-56f, 5.15f, 0f), 4.5f, false);
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupWest_High", new Vector3(-58f, 21.65f, 0f), 5.0f, false);
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupSkyway_A", new Vector3(32f, 21.95f, 0f), 5.5f, false);
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_A", new Vector3(148f, 5.15f, 0f), 5.0f, false);
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_B", new Vector3(168f, 5.15f, 0f), 5.5f, false);
-        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_Roof", new Vector3(170f, 21.35f, 0f), 5.0f, false);
+        // 15. Guardias opcionales (Enemy_Cibersec.prefab) bien distribuidos en subestación y doble ruta este
+        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupWest_Ground", new Vector3(-56.0f, 5.15f, 0f), 5.0f, false);
+        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupWest_High", new Vector3(-66.0f, 25.65f, 0f), 3.5f, false);
+        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_LowA", new Vector3(158.0f, 5.15f, 0f), 5.0f, false);
+        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_LowB", new Vector3(184.0f, 5.15f, 0f), 5.0f, false);
+        InstantiateSectorGuard(enemiesRoot.transform, "GuardGroupEast_HighRoute", new Vector3(191.5f, 22.65f, 0f), 3.5f, false);
 
-        // 17. Terminal de Extracción (AdvancedExtractionTerminal2D) en la zona este tras la compuerta
+        // 16. Terminal de Extracción (AdvancedExtractionTerminal2D) en la explanada final este
         GameObject extractionObj = new GameObject("AdvancedExtractionTerminal_Sector03");
         extractionObj.transform.SetParent(worldPropsRoot.transform, false);
-        extractionObj.transform.position = new Vector3(198f, 0f, 0f);
+        extractionObj.transform.position = new Vector3(222.0f, 2.2f, 0f);
         AdvancedExtractionTerminal2D extractionTerminal = extractionObj.AddComponent<AdvancedExtractionTerminal2D>();
         extractionTerminal.SetRequiredGuardians(System.Array.Empty<GameObject>());
         extractionTerminal.SetOverloadLights(new[] { plazaSpotEastGate, extractionSpotA, extractionSpotB });
         ConfigureExtractionTerminalForSector03(extractionTerminal, director);
 
-        // 18. Cortometraje integrado en la Plaza Central (Cadena de LevelEventTrigger2D)
-        Transform keyPoint1 = CreateMarker(landmarksRoot.transform, "PuntoClave_01_TorreEnergia", new Vector3(40f, 9.5f, 0f));
-        Transform keyPoint2 = CreateMarker(landmarksRoot.transform, "PuntoClave_02_NucleoPlaza", new Vector3(86f, 7.8f, 0f));
-        Transform keyPoint3 = CreateMarker(landmarksRoot.transform, "PuntoClave_03_RutaExtraccion", new Vector3(156f, 6.5f, 0f));
+        // 17. Cortometraje integrado en Plaza Central (Trigger 100% invisible en juego + apertura en vivo de compuerta)
+        Transform keyPoint1 = CreateMarker(landmarksRoot.transform, "PuntoClave_01_TorreForja", new Vector3(38.0f, 9.5f, 0f));
+        Transform keyPoint2 = CreateMarker(landmarksRoot.transform, "PuntoClave_02_NucleoPlaza", new Vector3(94.0f, 10.2f, 0f));
+        Transform keyPoint3 = CreateMarker(landmarksRoot.transform, "PuntoClave_03_CompuertaRutaEste", new Vector3(137.0f, 8.2f, 0f));
 
         BuildPlazaCutsceneChain(
             landmarksRoot.transform,
@@ -343,14 +371,14 @@ public static class ThermalRustEditorTools
             new[] { plazaSpotEastGate, extractionSpotA, extractionSpotB },
             extractionObj.transform);
 
-        // Guardar escena y asegurar que esté registrada en Build Settings
+        // Guardar escena y asegurar registro en Build Settings
         bool saved = EditorSceneManager.SaveScene(newScene, Sector03ScenePath);
         EnsureSceneInBuildSettings(Sector03ScenePath);
         AssetDatabase.SaveAssets();
 
         Selection.activeGameObject = systemsRoot;
         Debug.Log(saved
-            ? $"[ThermalRust] Escena '{Sector03ScenePath}' generada y guardada con mundo abierto, Kael, CHISPA-02, guardias opcionales y cortometraje en cadena de la Plaza Central."
+            ? $"[ThermalRust] Escena '{Sector03ScenePath}' rediseñada con cielo abierto, 3 zonas escalonadas sin colisionadores superpuestos, trigger invisible y compuerta energética compacta."
             : $"[ThermalRust] Advertencia: no se pudo guardar la escena en '{Sector03ScenePath}'.");
     }
 
@@ -565,7 +593,8 @@ public static class ThermalRustEditorTools
     {
         SteelDeck,
         HazardStripe,
-        BackdropPanel
+        SkylineSilhouette,
+        EnergyField
     }
 
     private static void EnsureDirectoryExists(string assetFolderPath)
@@ -657,11 +686,21 @@ public static class ThermalRustEditorTools
                     Color warnDark = new Color(0.14f, 0.16f, 0.20f, 1f);
                     c = border ? new Color(0.35f, 0.38f, 0.44f, 1f) : (stripe ? warnOrange : warnDark);
                 }
+                else if (kind == TileVisualKind.EnergyField)
+                {
+                    float centerDist = Mathf.Abs((x - 15.5f) / 15.5f);
+                    bool scanline = (y % 4) == 0;
+                    float core = Mathf.Clamp01(1.15f - centerDist * 0.9f);
+                    float alpha = scanline ? 0.58f : 0.84f;
+                    c = new Color(1f, core * 0.85f, core * 0.85f, alpha);
+                }
                 else
                 {
-                    bool frame = x <= 2 || x >= size - 3 || (y % 8 == 0);
-                    float v = frame ? 0.95f : 0.62f;
-                    c = new Color(v, v, v, 1f);
+                    // Silueta urbana suave de fondo con ventanillas tenues (nunca confundible con plataformas)
+                    bool windowLit = (x >= 4 && x <= size - 5) && (y >= 4 && y <= size - 6) && (x % 6 >= 2 && x % 6 <= 3) && (y % 7 >= 2 && y % 7 <= 4);
+                    c = windowLit
+                        ? new Color(0.34f, 0.52f, 0.74f, 0.85f)
+                        : new Color(0.18f, 0.22f, 0.32f, 0.92f);
                 }
                 tex.SetPixel(x, y, c);
             }
@@ -685,7 +724,7 @@ public static class ThermalRustEditorTools
         return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
     }
 
-    private static GameObject CreateSectorDeck(
+    private static GameObject CreateSolidGroundDeck(
         Transform parent,
         string objName,
         float minX,
@@ -709,11 +748,76 @@ public static class ThermalRustEditorTools
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         if (litMat != null) sr.sharedMaterial = litMat;
-        sr.color = new Color(0.24f, 0.28f, 0.35f, 1f);
+        sr.color = new Color(0.27f, 0.32f, 0.40f, 1f);
         sr.sortingOrder = -2;
 
         obj.AddComponent<BoxCollider2D>();
         return obj;
+    }
+
+    private static GameObject CreateOneWayElevatedPlatform(
+        Transform parent,
+        string objName,
+        float minX,
+        float maxX,
+        float topY,
+        float thickness,
+        int groundLayer,
+        Sprite sprite,
+        Material litMat)
+    {
+        float width = Mathf.Max(1f, maxX - minX);
+        float centerX = (minX + maxX) * 0.5f;
+        float centerY = topY - thickness * 0.5f;
+
+        GameObject obj = new GameObject(objName);
+        obj.transform.SetParent(parent, false);
+        obj.layer = groundLayer;
+        obj.transform.position = new Vector3(centerX, centerY, 0f);
+        obj.transform.localScale = new Vector3(width, thickness, 1f);
+
+        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        if (litMat != null) sr.sharedMaterial = litMat;
+        sr.color = sprite != null && sprite.name.Contains("Hazard")
+            ? Color.white
+            : new Color(0.31f, 0.37f, 0.46f, 1f);
+        sr.sortingOrder = -1;
+
+        BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
+        col.usedByEffector = true;
+
+        PlatformEffector2D effector = obj.AddComponent<PlatformEffector2D>();
+        effector.useOneWay = true;
+        effector.useOneWayGrouping = true;
+        effector.surfaceArc = 165f;
+        effector.useSideFriction = false;
+        effector.useSideBounce = false;
+
+        return obj;
+    }
+
+    private static void CreateVisualDeckTrim(
+        Transform parent,
+        string objName,
+        float minX,
+        float maxX,
+        float topY,
+        float height,
+        Sprite stripeSprite,
+        Material litMat)
+    {
+        float width = Mathf.Max(0.5f, maxX - minX);
+        GameObject obj = new GameObject(objName);
+        obj.transform.SetParent(parent, false);
+        obj.transform.position = new Vector3((minX + maxX) * 0.5f, topY - height * 0.5f, 0f);
+        obj.transform.localScale = new Vector3(width, height, 1f);
+
+        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        sr.sprite = stripeSprite;
+        if (litMat != null) sr.sharedMaterial = litMat;
+        sr.color = Color.white;
+        sr.sortingOrder = -1;
     }
 
     private static GameObject CreateSectorWall(
@@ -727,82 +831,142 @@ public static class ThermalRustEditorTools
         Sprite sprite,
         Material litMat)
     {
-        return CreateSectorDeck(parent, objName, minX, maxX, topY, Mathf.Max(1f, topY - bottomY), groundLayer, sprite, litMat);
+        return CreateSolidGroundDeck(parent, objName, minX, maxX, topY, Mathf.Max(1f, topY - bottomY), groundLayer, sprite, litMat);
     }
 
-    private static GameObject CreateSectorBlastGate(
-        Transform parent,
+    private static GameObject CreateCompactEnergyExtractionGate(
+        Transform levelParent,
+        Transform decorParent,
         string gateName,
-        Vector3 centerPos,
-        Vector2 size,
+        float gateX,
+        float walkwayTopY,
+        float gateClearHeight,
         int groundLayer,
+        Sprite steelSprite,
         Sprite stripeSprite,
+        Sprite energySprite,
         Material litMat,
         out Light2D indicatorLight)
     {
-        GameObject gate = new GameObject(gateName);
-        gate.transform.SetParent(parent, false);
-        gate.layer = groundLayer;
-        gate.transform.position = centerPos;
+        // Marco decorativo compacto acorde a la pasarela (sin BoxCollider2D para jamás bloquear el paso ni el cielo)
+        GameObject frameRoot = new GameObject("Marco_CompuertaExtraccion");
+        frameRoot.transform.SetParent(decorParent, false);
+        frameRoot.transform.position = new Vector3(gateX, walkwayTopY, 0f);
 
-        GameObject plate = new GameObject("GateArmorPlate");
-        plate.transform.SetParent(gate.transform, false);
-        plate.layer = groundLayer;
-        plate.transform.localScale = new Vector3(size.x, size.y, 1f);
-        SpriteRenderer sr = plate.AddComponent<SpriteRenderer>();
-        sr.sprite = stripeSprite;
-        if (litMat != null) sr.sharedMaterial = litMat;
-        sr.color = new Color(0.86f, 0.88f, 0.92f, 1f);
-        sr.sortingOrder = 1;
-
-        BoxCollider2D col = gate.AddComponent<BoxCollider2D>();
-        col.size = size;
+        CreateDecorPart(frameRoot.transform, "SocketFloorPad", steelSprite, litMat, new Vector3(0f, 0.18f, 0f), new Vector3(4.4f, 0.36f, 1f), new Color(0.16f, 0.20f, 0.27f, 1f), -4);
+        CreateDecorPart(frameRoot.transform, "EmitterPost_West", steelSprite, litMat, new Vector3(-1.65f, gateClearHeight * 0.5f, 0f), new Vector3(0.55f, gateClearHeight, 1f), new Color(0.14f, 0.17f, 0.23f, 0.92f), -6);
+        CreateDecorPart(frameRoot.transform, "EmitterPost_East", steelSprite, litMat, new Vector3(1.65f, gateClearHeight * 0.5f, 0f), new Vector3(0.55f, gateClearHeight, 1f), new Color(0.14f, 0.17f, 0.23f, 0.92f), -6);
+        CreateDecorPart(frameRoot.transform, "CompactHeaderArch", stripeSprite, litMat, new Vector3(0f, gateClearHeight + 0.42f, 0f), new Vector3(4.3f, 0.84f, 1f), new Color(0.82f, 0.85f, 0.90f, 1f), -5);
 
         GameObject lightObj = new GameObject("GateStatusLight2D");
-        lightObj.transform.SetParent(gate.transform, false);
-        lightObj.transform.localPosition = new Vector3(-2.4f, 1.5f, 0f);
+        lightObj.transform.SetParent(frameRoot.transform, false);
+        lightObj.transform.localPosition = new Vector3(0f, gateClearHeight + 0.42f, 0f);
         indicatorLight = lightObj.AddComponent<Light2D>();
         indicatorLight.lightType = Light2D.LightType.Point;
-        indicatorLight.pointLightOuterRadius = 11f;
-        indicatorLight.intensity = 2.0f;
-        indicatorLight.color = new Color(1f, 0.16f, 0.12f, 1f);
+        indicatorLight.pointLightOuterRadius = 10.5f;
+        indicatorLight.intensity = 2.15f;
+        indicatorLight.color = new Color(1f, 0.20f, 0.16f, 1f);
+
+        // Barrera energética retráctil: al abrirse al final del cortometraje desactiva colisionador, baja al zócalo y se oculta
+        GameObject gate = new GameObject(gateName);
+        gate.transform.SetParent(levelParent, false);
+        gate.layer = groundLayer;
+        gate.transform.position = new Vector3(gateX, walkwayTopY + gateClearHeight * 0.5f, 0f);
+
+        CreateDecorPart(gate.transform, "EnergyShieldField", energySprite, litMat, Vector3.zero, new Vector3(1.45f, gateClearHeight, 1f), new Color(1f, 0.26f, 0.18f, 0.78f), 1);
+        CreateDecorPart(gate.transform, "EnergyShieldCore", energySprite, litMat, Vector3.zero, new Vector3(0.42f, gateClearHeight, 1f), new Color(1f, 0.76f, 0.38f, 0.92f), 2);
+
+        BoxCollider2D col = gate.AddComponent<BoxCollider2D>();
+        col.size = new Vector2(1.45f, gateClearHeight);
 
         return gate;
     }
 
-    private static void BuildSectorBackdrop(
-        Transform levelRoot,
-        Sprite backdropSprite,
-        Sprite beamSprite,
+    private static void CreateDecorPart(
+        Transform parent,
+        string name,
+        Sprite sprite,
         Material litMat,
-        float minX,
-        float maxX)
+        Vector3 localPos,
+        Vector3 localScale,
+        Color color,
+        int sortingOrder)
     {
-        GameObject bgRoot = new GameObject("Virtropolis_DistrictBackdrop");
-        bgRoot.transform.SetParent(levelRoot, false);
+        GameObject part = new GameObject(name);
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPos;
+        part.transform.localScale = localScale;
 
-        for (float x = minX; x <= maxX; x += 26f)
+        SpriteRenderer sr = part.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        if (litMat != null) sr.sharedMaterial = litMat;
+        sr.color = color;
+        sr.sortingOrder = sortingOrder;
+    }
+
+    private static void BuildOpenSkyHorizonBackdrop(
+        Transform backdropRoot,
+        Sprite skylineSprite,
+        Material litMat)
+    {
+        // Siluetas urbanas lejanas espaciadas bajo cielo abierto (sin BoxCollider2D, orden -36..-28 y tonos suaves/oscuros)
+        Vector4[] distantTowers =
         {
-            GameObject pillar = new GameObject("BgDistrictPillar");
-            pillar.transform.SetParent(bgRoot.transform, false);
-            pillar.transform.position = new Vector3(x, 10f, 0f);
-            pillar.transform.localScale = new Vector3(3.6f, 40f, 1f);
-            SpriteRenderer sr = pillar.AddComponent<SpriteRenderer>();
-            sr.sprite = backdropSprite;
-            if (litMat != null) sr.sharedMaterial = litMat;
-            sr.color = new Color(0.11f, 0.13f, 0.18f, 0.92f);
-            sr.sortingOrder = -20;
+            // xCenter, bottomY, width, height
+            new Vector4(-68f, -4f, 18f, 19f),
+            new Vector4(-44f, -4f, 14f, 14f),
+            new Vector4(-12f, -4f, 20f, 13f),
+            new Vector4( 24f, -4f, 16f, 16f),
+            new Vector4( 72f, -4f, 18f, 15f),
+            new Vector4( 94f, -4f, 12f, 21f), // Aguja holográfica lejana tras el centro de la Plaza
+            new Vector4(116f, -4f, 17f, 14f),
+            new Vector4(162f, -4f, 19f, 15f),
+            new Vector4(194f, -4f, 16f, 18f),
+            new Vector4(224f, -4f, 18f, 15f)
+        };
 
-            GameObject girder = new GameObject("BgOverheadBeam");
-            girder.transform.SetParent(bgRoot.transform, false);
-            girder.transform.position = new Vector3(x + 13f, 19.5f, 0f);
-            girder.transform.localScale = new Vector3(26f, 1.4f, 1f);
-            SpriteRenderer gSr = girder.AddComponent<SpriteRenderer>();
-            gSr.sprite = beamSprite;
-            if (litMat != null) gSr.sharedMaterial = litMat;
-            gSr.color = new Color(0.15f, 0.18f, 0.24f, 0.88f);
-            gSr.sortingOrder = -18;
+        Color farTint = new Color(0.11f, 0.15f, 0.24f, 0.34f);
+        Color midTint = new Color(0.13f, 0.18f, 0.28f, 0.42f);
+
+        for (int i = 0; i < distantTowers.Length; i++)
+        {
+            Vector4 t = distantTowers[i];
+            bool even = (i % 2) == 0;
+            CreateDecorPart(
+                backdropRoot,
+                $"BgSkylineVista_{i + 1:00}",
+                skylineSprite,
+                litMat,
+                new Vector3(t.x, t.y + t.w * 0.5f, 0f),
+                new Vector3(t.z, t.w, 1f),
+                even ? farTint : midTint,
+                even ? -36 : -33);
         }
+
+        // Soportes delgados decorativos bajo terrazas elevadas (capa de fondo -28, muy suaves y sin colisionador)
+        Color subtleStrutColor = new Color(0.09f, 0.12f, 0.18f, 0.36f);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_WestMid", -47f, 0f, 12.4f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_WestHigh", -68f, 0f, 19.3f, 0.85f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_ForgeLookout", 46f, 0f, 14.3f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_PlazaWest", 66f, 2.2f, 15.6f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_PlazaEast", 122f, 2.2f, 15.6f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_EastHighA", 164f, 0f, 14.6f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+        CreateBackgroundSupportStrut(backdropRoot, "BgStrut_EastHighB", 198f, 0f, 16.3f, 0.75f, skylineSprite, litMat, subtleStrutColor);
+    }
+
+    private static void CreateBackgroundSupportStrut(
+        Transform parent,
+        string name,
+        float x,
+        float bottomY,
+        float topY,
+        float width,
+        Sprite sprite,
+        Material litMat,
+        Color color)
+    {
+        float h = Mathf.Max(1f, topY - bottomY);
+        CreateDecorPart(parent, name, sprite, litMat, new Vector3(x, bottomY + h * 0.5f, 0f), new Vector3(width, h, 1f), color, -28);
     }
 
     private static Light2D CreateSectorSpotLight(
@@ -823,7 +987,7 @@ public static class ThermalRustEditorTools
         light2D.lightType = Light2D.LightType.Point;
         light2D.pointLightInnerAngle = outerAngle * 0.45f;
         light2D.pointLightOuterAngle = outerAngle;
-        light2D.pointLightInnerRadius = 2.2f;
+        light2D.pointLightInnerRadius = 2.4f;
         light2D.pointLightOuterRadius = outerRadius;
         light2D.color = color;
         light2D.intensity = intensity;
@@ -899,7 +1063,7 @@ public static class ThermalRustEditorTools
         PlayerStats2D stats = player.AddComponent<PlayerStats2D>();
         SerializedObject statsSo = new SerializedObject(stats);
         statsSo.FindProperty("killPlaneY").floatValue = -28f;
-        statsSo.FindProperty("initialObjectiveText").stringValue = "EXPLORA VIRTROPOLIS Y DIRÍGETE A LA PLAZA CENTRAL";
+        statsSo.FindProperty("initialObjectiveText").stringValue = "HABLA CON KAEL O EXPLORA HACIA LA PLAZA CENTRAL";
         statsSo.ApplyModifiedPropertiesWithoutUndo();
 
         player.AddComponent<ThermalIgnitionSkill2D>();
@@ -917,13 +1081,13 @@ public static class ThermalRustEditorTools
     {
         GameObject camObj = new GameObject("Main Camera");
         camObj.tag = "MainCamera";
-        camObj.transform.position = new Vector3(playerTransform.position.x, playerTransform.position.y + 2.2f, -10f);
+        camObj.transform.position = new Vector3(playerTransform.position.x, playerTransform.position.y + 2.8f, -10f);
 
         Camera cam = camObj.AddComponent<Camera>();
         cam.orthographic = true;
-        cam.orthographicSize = 13.5f;
+        cam.orthographicSize = 14.5f;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color(0.032f, 0.038f, 0.052f, 1f);
+        cam.backgroundColor = new Color(0.042f, 0.058f, 0.096f, 1f);
         cam.allowMSAA = false;
 
         camObj.AddComponent<AudioListener>();
@@ -945,12 +1109,12 @@ public static class ThermalRustEditorTools
         SerializedObject followSo = new SerializedObject(follow);
         followSo.FindProperty("target").objectReferenceValue = playerTransform;
         followSo.FindProperty("targetSprite").objectReferenceValue = playerSr;
-        followSo.FindProperty("baseOffset").vector3Value = new Vector3(0f, 2.2f, -10f);
-        followSo.FindProperty("lookAheadX").floatValue = 2.5f;
+        followSo.FindProperty("baseOffset").vector3Value = new Vector3(0f, 2.8f, -10f);
+        followSo.FindProperty("lookAheadX").floatValue = 2.8f;
         followSo.FindProperty("smoothTime").floatValue = 0.16f;
         followSo.FindProperty("clampY").boolValue = true;
-        followSo.FindProperty("minY").floatValue = -8f;
-        followSo.FindProperty("maxY").floatValue = 26f;
+        followSo.FindProperty("minY").floatValue = -6f;
+        followSo.FindProperty("maxY").floatValue = 34f;
         followSo.ApplyModifiedPropertiesWithoutUndo();
 
         return cam;
@@ -963,7 +1127,7 @@ public static class ThermalRustEditorTools
         so.FindProperty("sectorStartX").floatValue = startX;
         so.FindProperty("sectorEndX").floatValue = endX;
         so.FindProperty("sectorHeaderCode").stringValue = "SECTOR 03";
-        so.FindProperty("defaultObjectiveLabel").stringValue = "EXPLORA VIRTROPOLIS Y DIRÍGETE A LA PLAZA CENTRAL";
+        so.FindProperty("defaultObjectiveLabel").stringValue = "HABLA CON KAEL O EXPLORA HACIA LA PLAZA CENTRAL";
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
@@ -974,10 +1138,10 @@ public static class ThermalRustEditorTools
         SerializedProperty warps = so.FindProperty("warpPoints");
         warps.arraySize = 4;
 
-        SetWarpPointProperty(warps.GetArrayElementAtIndex(0), "Ala Oeste: Subestación y Antenas", new Vector3(-48f, 5.5f, 0f), "EXPLORA LA SUBESTACIÓN OESTE DE VIRTROPOLIS");
-        SetWarpPointProperty(warps.GetArrayElementAtIndex(1), "Centro Abierto: Spawn y Kael", new Vector3(-2f, 5.2f, 0f), "EXPLORA VIRTROPOLIS Y DIRÍGETE A LA PLAZA CENTRAL");
-        SetWarpPointProperty(warps.GetArrayElementAtIndex(2), "Plaza Central (Cortometraje)", new Vector3(70f, 5.2f, 0f), "ENTRA AL NÚCLEO DE LA PLAZA CENTRAL");
-        SetWarpPointProperty(warps.GetArrayElementAtIndex(3), "Corredor Este y Extracción", new Vector3(186f, 5.2f, 0f), "ACTIVA LA TERMINAL DE EXTRACCIÓN [E]");
+        SetWarpPointProperty(warps.GetArrayElementAtIndex(0), "Zona Oeste: Inicio Abierto y Kael", new Vector3(-4.0f, 5.2f, 0f), "HABLA CON KAEL O EXPLORA HACIA LA PLAZA CENTRAL");
+        SetWarpPointProperty(warps.GetArrayElementAtIndex(1), "Zona Oeste: Subestación Elevada", new Vector3(-47.0f, 18.8f, 0f), "EXPLORA LAS TERRAZAS Y ANTENAS DEL OESTE");
+        SetWarpPointProperty(warps.GetArrayElementAtIndex(2), "Zona Central: Plaza del Cortometraje", new Vector3(76.0f, 7.4f, 0f), "AVANZA AL CENTRO DE LA PLAZA PARA INICIAR ENLACE");
+        SetWarpPointProperty(warps.GetArrayElementAtIndex(3), "Zona Este: Explanada de Extracción", new Vector3(212.0f, 7.4f, 0f), "ACTIVA LA TERMINAL DE EXTRACCIÓN [E]");
 
         so.ApplyModifiedPropertiesWithoutUndo();
     }
@@ -997,40 +1161,13 @@ public static class ThermalRustEditorTools
         obj.AddComponent<ThermalGrapplePoint2D>();
     }
 
-    private static void CreateSectorMovingPlatform(
-        Transform parent,
-        string name,
-        Vector3 startPos,
-        Vector2 size,
-        Vector3 moveOffset,
-        float speed,
-        int groundLayer,
-        Sprite stripeSprite,
-        Material litMat)
+    private static void CreateSectorBarrel(Transform parent, string name, Vector3 floorPos)
     {
         GameObject obj = new GameObject(name);
         obj.transform.SetParent(parent, false);
-        obj.layer = groundLayer;
-        obj.transform.position = startPos;
-
-        GameObject visual = new GameObject("PlatformDeck");
-        visual.transform.SetParent(obj.transform, false);
-        visual.layer = groundLayer;
-        visual.transform.localScale = new Vector3(size.x, size.y, 1f);
-        SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
-        sr.sprite = stripeSprite;
-        if (litMat != null) sr.sharedMaterial = litMat;
-        sr.sortingOrder = 0;
-
-        BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
-        col.size = size;
-
-        MovingPlatform2D mover = obj.AddComponent<MovingPlatform2D>();
-        SerializedObject so = new SerializedObject(mover);
-        so.FindProperty("localMoveOffset").vector3Value = moveOffset;
-        so.FindProperty("moveSpeed").floatValue = speed;
-        so.FindProperty("waitAtEnds").floatValue = 0.65f;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        obj.transform.position = floorPos;
+        obj.AddComponent<BoxCollider2D>();
+        obj.AddComponent<ThermalBarrel2D>();
     }
 
     private static void CreateSectorInteractable<T>(Transform parent, string name, Vector3 pos) where T : Component
@@ -1221,47 +1358,49 @@ public static class ThermalRustEditorTools
         Sprite vesperPortrait,
         Sprite kaelPortrait)
     {
-        // Paso 1: Disparo automático al caminar libremente hacia la Plaza Central
+        // Paso 1: Trigger 100% invisible en juego (sin SpriteRenderer, solo BoxCollider2D Is Trigger = true + gizmo discreto en Editor)
         GameObject step1Obj = new GameObject("LevelTrigger_Cortometraje_01_Torre");
         step1Obj.transform.SetParent(parent, false);
-        step1Obj.transform.position = new Vector3(76f, 5.5f, 0f);
+        step1Obj.transform.position = new Vector3(92.0f, 11.0f, 0f);
         BoxCollider2D col1 = step1Obj.AddComponent<BoxCollider2D>();
         col1.isTrigger = true;
-        col1.size = new Vector2(10f, 18f);
+        col1.size = new Vector2(7.0f, 17.5f);
         LevelEventTrigger2D trig1 = step1Obj.AddComponent<LevelEventTrigger2D>();
 
-        // Paso 2: Segundo paneo hacia el centro de la plaza y explicación de Kael
+        // Paso 2: Sub-etapa encadenada sin presencia visual en la plaza
         GameObject step2Obj = new GameObject("LevelTrigger_Cortometraje_02_NucleoPlaza");
         step2Obj.transform.SetParent(parent, false);
-        step2Obj.transform.position = new Vector3(86f, 5.5f, 0f);
+        step2Obj.transform.position = new Vector3(92.0f, -14.0f, 0f);
         BoxCollider2D col2 = step2Obj.AddComponent<BoxCollider2D>();
         col2.isTrigger = true;
         col2.enabled = false;
-        col2.size = new Vector2(2f, 2f);
+        col2.size = new Vector2(0.5f, 0.5f);
         LevelEventTrigger2D trig2 = step2Obj.AddComponent<LevelEventTrigger2D>();
 
-        // Paso 3: Tercer paneo hacia la compuerta de extracción, diálogo final, devolución de control y apertura de ruta
+        // Paso 3: Sub-etapa final enfocando directamente Compuerta_RutaExtraccion mientras se desbloquea y retrae
         GameObject step3Obj = new GameObject("LevelTrigger_Cortometraje_03_Extraccion");
         step3Obj.transform.SetParent(parent, false);
-        step3Obj.transform.position = new Vector3(96f, 5.5f, 0f);
+        step3Obj.transform.position = new Vector3(94.0f, -14.0f, 0f);
         BoxCollider2D col3 = step3Obj.AddComponent<BoxCollider2D>();
         col3.isTrigger = true;
         col3.enabled = false;
-        col3.size = new Vector2(2f, 2f);
+        col3.size = new Vector2(0.5f, 0.5f);
         LevelEventTrigger2D trig3 = step3Obj.AddComponent<LevelEventTrigger2D>();
 
         ConfigureCutsceneTriggerStep(
             trig1,
             director,
+            LevelEventTrigger2D.TriggerChainOrder.LightsThenCutsceneThenEnemiesThenGates,
+            new Color(0.20f, 0.92f, 1f, 0.08f),
             waitIfBusy: true,
             new[] { spot1 },
-            new Color(1f, 0.45f, 0.10f, 1f),
-            3.2f,
+            new Color(1f, 0.48f, 0.12f, 1f),
+            3.1f,
             0.55f,
             keyPoint1,
             1.15f,
             0.45f,
-            12.0f,
+            12.8f,
             returnToPlayer: false,
             showBanner: true,
             "SECTOR 03 // VIRTROPOLIS ABIERTO",
@@ -1284,15 +1423,17 @@ public static class ThermalRustEditorTools
         ConfigureCutsceneTriggerStep(
             trig2,
             director,
+            LevelEventTrigger2D.TriggerChainOrder.LightsThenCutsceneThenEnemiesThenGates,
+            new Color(0.20f, 0.92f, 1f, 0.0f),
             waitIfBusy: false,
             new[] { spot2A, spot2B },
             new Color(0.20f, 0.92f, 1f, 1f),
-            3.35f,
+            3.25f,
             0.50f,
             keyPoint2,
-            1.2f,
+            1.15f,
             0.45f,
-            11.5f,
+            12.5f,
             returnToPlayer: false,
             showBanner: false,
             "",
@@ -1302,8 +1443,8 @@ public static class ThermalRustEditorTools
             kaelPortrait,
             new[]
             {
-                "Por eso mantienen sellada esta plaza, Vesper. Desde aquí coordinan el racionamiento de toda la ciudad.",
-                "Acabo de localizar el relevo de la compuerta este. Si rompes el bloqueo ahora, tendrás paso libre hacia extracción."
+                "Por eso mantienen bloqueada la salida de esta plaza, Vesper. Desde aquí racionan la red de todo el distrito.",
+                "Acabo de puentear el arco energético del extremo este. Observa la compuerta: bajando escudo ahora."
             },
             seamlessKeepState: true,
             openGate: null,
@@ -1312,18 +1453,21 @@ public static class ThermalRustEditorTools
             completionPlayerStats: null,
             completionObjective: null);
 
+        // Paso 3: AllSimultaneous para que la cámara enfoque Compuerta_RutaExtraccion y el jugador vea la barrera retraerse y apagarse en vivo
         ConfigureCutsceneTriggerStep(
             trig3,
             director,
+            LevelEventTrigger2D.TriggerChainOrder.AllSimultaneous,
+            new Color(0.20f, 0.92f, 1f, 0.0f),
             waitIfBusy: false,
             new[] { spot3, extSpotA, extSpotB },
             new Color(0.22f, 1f, 0.62f, 1f),
-            3.4f,
+            3.35f,
             0.55f,
             keyPoint3,
-            1.25f,
-            0.55f,
-            12.5f,
+            1.15f,
+            0.65f,
+            13.2f,
             returnToPlayer: true,
             showBanner: false,
             "",
@@ -1333,20 +1477,22 @@ public static class ThermalRustEditorTools
             vesperPortrait,
             new[]
             {
-                "Cortafuegos liberado. Veo la Terminal de Extracción al fondo del corredor este.",
-                "Aseguraré los datos restantes del sector antes de activar la salida."
+                "Compuerta energética desactivada. Tengo vía libre por las pasarelas altas con gancho o por la avenida inferior.",
+                "Aseguraré los datos restantes del sector y activaré la Terminal de Extracción."
             },
             seamlessKeepState: false,
             openGate: extractionGate,
             gateLight: gateIndicatorLight,
             nextTriggerToInvoke: null,
             completionPlayerStats: playerStats,
-            completionObjective: "RUTA HABILITADA — EXPLORA O VE A LA TERMINAL DE EXTRACCIÓN [E]");
+            completionObjective: "COMPUERTA ABIERTA — ELIGE RUTA ALTA [F] O BAJA HACIA EXTRACCIÓN [E]");
     }
 
     private static void ConfigureCutsceneTriggerStep(
         LevelEventTrigger2D trigger,
         CutsceneDirector2D director,
+        LevelEventTrigger2D.TriggerChainOrder chainOrder,
+        Color editorGizmoColor,
         bool waitIfBusy,
         Light2D[] lights,
         Color lightColor,
@@ -1374,7 +1520,8 @@ public static class ThermalRustEditorTools
         SerializedObject so = new SerializedObject(trigger);
         so.FindProperty("triggerOnce").boolValue = true;
         so.FindProperty("playerTag").stringValue = "Player";
-        so.FindProperty("chainOrder").enumValueIndex = (int)LevelEventTrigger2D.TriggerChainOrder.LightsThenCutsceneThenEnemiesThenGates;
+        so.FindProperty("chainOrder").enumValueIndex = (int)chainOrder;
+        so.FindProperty("gizmoColor").colorValue = editorGizmoColor;
 
         so.FindProperty("triggerLights").boolValue = lights != null && lights.Length > 0;
         SerializedProperty lightsProp = so.FindProperty("targetLights");
@@ -1406,16 +1553,18 @@ public static class ThermalRustEditorTools
         if (hasGate)
         {
             SerializedProperty gateProp = gatesProp.GetArrayElementAtIndex(0);
-            gateProp.FindPropertyRelative("gateName").stringValue = "Compuerta Ruta Extracción";
+            gateProp.FindPropertyRelative("gateName").stringValue = "Compuerta Energetica Ruta Extraccion";
             gateProp.FindPropertyRelative("gateObject").objectReferenceValue = openGate;
             gateProp.FindPropertyRelative("operation").enumValueIndex = (int)LevelEventTrigger2D.GateOperation.SlideOpen;
-            gateProp.FindPropertyRelative("slideOffset").vector3Value = new Vector3(0f, 15.5f, 0f);
-            gateProp.FindPropertyRelative("slideDuration").floatValue = 1.15f;
+            gateProp.FindPropertyRelative("slideOffset").vector3Value = new Vector3(0f, -11.8f, 0f);
+            gateProp.FindPropertyRelative("slideDuration").floatValue = 1.05f;
+            gateProp.FindPropertyRelative("delayBeforeGate").floatValue = 0.70f;
             gateProp.FindPropertyRelative("disableCollidersOnOpen").boolValue = true;
+            gateProp.FindPropertyRelative("deactivateObjectAfterSlideOpen").boolValue = true;
             SerializedProperty indLights = gateProp.FindPropertyRelative("gateIndicatorLights");
             indLights.arraySize = gateLight != null ? 1 : 0;
             if (gateLight != null) indLights.GetArrayElementAtIndex(0).objectReferenceValue = gateLight;
-            gateProp.FindPropertyRelative("gateIndicatorTargetColor").colorValue = new Color(0.20f, 1f, 0.55f, 1f);
+            gateProp.FindPropertyRelative("gateIndicatorTargetColor").colorValue = new Color(0.20f, 1f, 0.58f, 1f);
         }
 
         so.FindProperty("triggerCutscene").boolValue = true;
@@ -1456,7 +1605,6 @@ public static class ThermalRustEditorTools
 
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        // Eventos persistentes serializados para enlazar la cadena en Play Mode
         if (nextTriggerToInvoke != null)
         {
             UnityEventTools.AddVoidPersistentListener(trigger.OnChainCompletedEvent, nextTriggerToInvoke.TriggerManually);
@@ -1492,8 +1640,8 @@ public static class ThermalRustEditorTools
         so.FindProperty("introSectorTitle").stringValue = "SECTOR ABIERTO VIRTROPOLIS";
         so.FindProperty("introSectorSubtitle").stringValue = "RED URBANA INTERVENIDA POR CIBER-SEC";
         so.FindProperty("clampCameraY").boolValue = true;
-        so.FindProperty("cameraMinY").floatValue = -8f;
-        so.FindProperty("cameraMaxY").floatValue = 26f;
+        so.FindProperty("cameraMinY").floatValue = -6f;
+        so.FindProperty("cameraMaxY").floatValue = 34f;
         so.FindProperty("outroCameraTarget").objectReferenceValue = outroFocus;
 
         SerializedProperty introArr = so.FindProperty("introSpotLights");

@@ -373,6 +373,7 @@ public class PlayerStats2D : MonoBehaviour
         comboTimer = 0f;
 
         ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.PlayerHurt, 0.95f, 0.05f);
+        CharacterVoiceSystem2D.PlayVesperHurt();
         ScreenFeedback2D.Shake(0.45f);
         ScreenFeedback2D.Hitstop(0.045f, 0.12f);
         ScreenFeedback2D.SpawnFloatingText(

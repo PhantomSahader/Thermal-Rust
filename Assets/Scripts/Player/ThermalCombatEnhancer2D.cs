@@ -37,6 +37,7 @@ public class ThermalCombatEnhancer2D : MonoBehaviour
         if (kb != null && kb.spaceKey.wasPressedThisFrame)
         {
             ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.Jump, 0.6f, 0.08f);
+            CharacterVoiceSystem2D.PlayVesperJump();
         }
 
         if (playerMovement != null)
@@ -44,6 +45,7 @@ public class ThermalCombatEnhancer2D : MonoBehaviour
             if (playerMovement.IsInvulnerable && !wasDashing)
             {
                 ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.Dash, 0.8f, 0.05f);
+                CharacterVoiceSystem2D.PlayVesperDash();
             }
             wasDashing = playerMovement.IsInvulnerable;
         }
@@ -62,13 +64,15 @@ public class ThermalCombatEnhancer2D : MonoBehaviour
         {
             nextParryCheckCooldown = Time.time + 0.30f;
             ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.MeleeSlash, 0.8f, 0.07f);
+            CharacterVoiceSystem2D.PlayVesperAttack();
 
             float dir = (spriteRenderer != null && spriteRenderer.flipX) ? -1f : 1f;
             Vector3 arcCenter = transform.position + new Vector3(dir * parryArcOffset, 0.8f, 0f);
             if (DeflectEnemyProjectilesNear(arcCenter, parryArcRadius, dir, deflectedLegacyBoltDamage))
             {
                 ThermalAudioSFX2D.Play(ThermalAudioSFX2D.SfxType.ThermalDodge, 1f, 0.02f);
-                ScreenFeedback2D.Hitstop(0.055f, 0.08f);
+                CharacterVoiceSystem2D.PlayVesperParry();
+                ScreenFeedback2D.Hitstop(0.04f, 0.08f);
                 ScreenFeedback2D.Shake(0.32f);
                 ScreenFeedback2D.SpawnFloatingText(arcCenter + Vector3.up * 2.2f, "⚔ ¡DESVÍO TÉRMICO!", new Color(0.24f, 0.96f, 1f, 1f), 1.2f);
                 ScreenFeedback2D.SpawnSparkBurst(arcCenter, new Color(0.24f, 0.96f, 1f, 1f), 14, 18f);
