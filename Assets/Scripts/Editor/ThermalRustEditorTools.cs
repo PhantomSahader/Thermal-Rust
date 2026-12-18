@@ -12,6 +12,7 @@ public static class ThermalRustEditorTools
 {
     private const string SceneSystemsObjectName = "ThermalRust_SceneSystems";
     private const string ManualDemoObjectName = "Sector02_LasCalderas_DemoDirector";
+    private const string Sector02ScenePath = "Assets/Scenes/02_LasCalderas.unity";
     private const string Sector03ScenePath = "Assets/Scenes/03_Virtropolis_SectorAbierto.unity";
     private const string Sector03TileFolder = "Assets/Sprites/Environment/Sector03_Tiles";
 
@@ -56,6 +57,7 @@ public static class ThermalRustEditorTools
             EnsureComponent<ThermalCombatEnhancer2D>(player.gameObject);
         }
 
+        EnsureOrderedDemoBuildSettings();
         Selection.activeGameObject = systemsRoot;
         Debug.Log("[ThermalRust] Sistemas de cinemáticas, filtro Pixel-Art [F2], audio, voces, HUD, dron CHISPA-02 y mejoras de Vesper listos en tu escena sin alterar tus plataformas ni enemigos.");
     }
@@ -371,9 +373,9 @@ public static class ThermalRustEditorTools
             new[] { plazaSpotEastGate, extractionSpotA, extractionSpotB },
             extractionObj.transform);
 
-        // Guardar escena y asegurar registro en Build Settings
+        // Guardar escena y asegurar orden exacto en Build Settings (0: 02_LasCalderas, 1: 03_Virtropolis_SectorAbierto)
         bool saved = EditorSceneManager.SaveScene(newScene, Sector03ScenePath);
-        EnsureSceneInBuildSettings(Sector03ScenePath);
+        EnsureOrderedDemoBuildSettings();
         AssetDatabase.SaveAssets();
 
         Selection.activeGameObject = playerObj;
@@ -1685,27 +1687,43 @@ public static class ThermalRustEditorTools
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void EnsureSceneInBuildSettings(string scenePath)
+    private static void EnsureOrderedDemoBuildSettings()
     {
+        List<EditorBuildSettingsScene> ordered = new List<EditorBuildSettingsScene>();
+        if (File.Exists(Sector02ScenePath))
+        {
+            ordered.Add(new EditorBuildSettingsScene(Sector02ScenePath, true));
+        }
+        if (File.Exists(Sector03ScenePath))
+        {
+            ordered.Add(new EditorBuildSettingsScene(Sector03ScenePath, true));
+        }
+
         EditorBuildSettingsScene[] existing = EditorBuildSettings.scenes;
         for (int i = 0; i < existing.Length; i++)
         {
-            if (existing[i].path == scenePath)
+            string p = existing[i].path;
+            if (p == Sector02ScenePath || p == Sector03ScenePath) continue;
+            ordered.Add(existing[i]);
+        }
+
+        bool needsUpdate = existing.Length != ordered.Count;
+        if (!needsUpdate)
+        {
+            for (int i = 0; i < ordered.Count; i++)
             {
-                if (!existing[i].enabled)
+                if (existing[i].path != ordered[i].path || existing[i].enabled != ordered[i].enabled)
                 {
-                    existing[i].enabled = true;
-                    EditorBuildSettings.scenes = existing;
+                    needsUpdate = true;
+                    break;
                 }
-                return;
             }
         }
 
-        List<EditorBuildSettingsScene> updated = new List<EditorBuildSettingsScene>(existing)
+        if (needsUpdate)
         {
-            new EditorBuildSettingsScene(scenePath, true)
-        };
-        EditorBuildSettings.scenes = updated.ToArray();
+            EditorBuildSettings.scenes = ordered.ToArray();
+        }
     }
 }
 #endif

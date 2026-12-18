@@ -152,6 +152,26 @@ public class ThermalPostProcess2D : MonoBehaviour
         inst.chromaticPulse = Mathf.Clamp01(Mathf.Max(inst.chromaticPulse, amount));
     }
 
+    public static void NotifySceneTransitionStarting()
+    {
+        ThermalPostProcess2D inst = Instance;
+        if (ReferenceEquals(inst, null) || inst == null) return;
+        inst.PrepareForSceneUnload();
+    }
+
+    public void PrepareForSceneUnload()
+    {
+        if (isTearingDown) return;
+        isTearingDown = true;
+
+        ReleaseReferencesForTeardown(destroyRuntimeHostAndProfile: !isQuitting && gameObject.scene.isLoaded);
+
+        if (ReferenceEquals(Instance, this))
+        {
+            Instance = null;
+        }
+    }
+
     private void SetupCameraAndVolume()
     {
         if (isTearingDown || isQuitting) return;

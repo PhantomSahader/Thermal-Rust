@@ -324,7 +324,10 @@ public class AdvancedExtractionTerminal2D : MonoBehaviour
         if (scoreTotalText != null)
         {
             int best = TacticalToastManager2D.RecordAndGetBestScore(score);
-            scoreTotalText.text = $"PUNTUACIÓN FINAL: {score:D6}   ▪   RÉCORD SECTOR 02: {best:D6}";
+            string sectorTag = !string.IsNullOrEmpty(sectorTitle) && sectorTitle.IndexOf("03", System.StringComparison.OrdinalIgnoreCase) >= 0
+                ? "RÉCORD SECTOR 03"
+                : "RÉCORD SECTOR 02";
+            scoreTotalText.text = $"PUNTUACIÓN FINAL: {score:D6}   ▪   {sectorTag}: {best:D6}";
         }
     }
 
@@ -360,12 +363,16 @@ public class AdvancedExtractionTerminal2D : MonoBehaviour
         var pad = Gamepad.current;
 
         bool restart =
-            (kb != null && (kb.rKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) ||
-            (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            (kb != null && kb.rKey.wasPressedThisFrame) ||
+            (pad != null && pad.selectButton.wasPressedThisFrame);
 
         bool explore =
             (kb != null && kb.cKey.wasPressedThisFrame) ||
             (pad != null && pad.buttonEast.wasPressedThisFrame);
+
+        bool finishDemo =
+            (kb != null && kb.escapeKey.wasPressedThisFrame) ||
+            (pad != null && pad.startButton.wasPressedThisFrame);
 
         if (restart)
         {
@@ -375,11 +382,16 @@ public class AdvancedExtractionTerminal2D : MonoBehaviour
         {
             ContinueExploringSector();
         }
+        else if (finishDemo)
+        {
+            FinishDemoSession();
+        }
     }
 
     public void RestartDemoScene()
     {
         Time.timeScale = 1f;
+        ThermalPostProcess2D.NotifySceneTransitionStarting();
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0)
         {
@@ -393,6 +405,16 @@ public class AdvancedExtractionTerminal2D : MonoBehaviour
         {
             SceneManager.LoadScene(active.name);
         }
+    }
+
+    public void FinishDemoSession()
+    {
+        Time.timeScale = 1f;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     public void ContinueExploringSector()
@@ -548,8 +570,9 @@ public class AdvancedExtractionTerminal2D : MonoBehaviour
         scoreTotalText = CreateUiLabel(card, "PUNTUACIÓN TÁCTICA TOTAL: 000000", font, 27, FontStyle.Bold, TextAnchor.MiddleLeft, readyCyan);
         SetRect(scoreTotalText.rectTransform, new Vector2(0.05f, 0.19f), new Vector2(0.95f, 0.28f));
 
-        CreateActionButton(card, font, "[R / ENTER] REINICIAR INCURSIÓN", new Vector2(0.05f, 0.06f), new Vector2(0.47f, 0.155f), thermalOrange, RestartDemoScene);
-        CreateActionButton(card, font, "[C] SEGUIR EXPLORANDO EL SECTOR", new Vector2(0.51f, 0.06f), new Vector2(0.94f, 0.155f), new Color(0.18f, 0.22f, 0.29f, 1f), ContinueExploringSector);
+        CreateActionButton(card, font, "[C] SEGUIR EXPLORANDO", new Vector2(0.05f, 0.06f), new Vector2(0.35f, 0.155f), new Color(0.18f, 0.22f, 0.29f, 1f), ContinueExploringSector);
+        CreateActionButton(card, font, "[R] REINICIAR SECTOR", new Vector2(0.37f, 0.06f), new Vector2(0.64f, 0.155f), new Color(0.24f, 0.28f, 0.36f, 1f), RestartDemoScene);
+        CreateActionButton(card, font, "[ESC] FINALIZAR DEMO", new Vector2(0.66f, 0.06f), new Vector2(0.94f, 0.155f), thermalOrange, FinishDemoSession);
 
         proceduralPanelRoot.SetActive(false);
     }

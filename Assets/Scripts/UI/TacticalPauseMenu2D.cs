@@ -239,6 +239,7 @@ public class TacticalPauseMenu2D : MonoBehaviour
     {
         Time.timeScale = 1f;
         IsPaused = false;
+        ThermalPostProcess2D.NotifySceneTransitionStarting();
         Scene active = SceneManager.GetActiveScene();
         if (active.buildIndex >= 0)
         {
